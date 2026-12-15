@@ -1,26 +1,36 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-tbo: #F26B25;
+  --color-tbo-dark: #D9561A;
+  --color-tbo-soft: #FEF0E8;
+  --color-ink: #424551;
+  --color-mute: #5C5F62;
+  --color-tblue: #307FE2;
+  --color-tblue-soft: #EAF2FC;
+  --color-line: #E4E6EA;
+  --color-soft: #F6F7F9;
+  --color-green: #1E8E5A;
+  --color-green-soft: #E6F5EE;
+  --color-amber: #B7791F;
+  --color-amber-soft: #FDF3E1;
+  --color-red: #D64545;
+  --color-red-soft: #FCE9E9;
+  --font-sans: var(--font-montserrat), Arial, sans-serif;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: #F6F7F9;
+  color: #424551;
+  font-family: var(--font-montserrat), Arial, sans-serif;
 }
+
+.card { background: #fff; border: 1px solid #E4E6EA; border-radius: 10px; }
+.btn { display: inline-flex; align-items: center; gap: .4rem; border-radius: 8px; padding: .5rem .9rem; font-weight: 600; font-size: .85rem; transition: background .15s; }
+.btn-primary { background: #F26B25; color: #fff; }
+.btn-primary:hover { background: #D9561A; }
+.btn-ghost { background: #fff; border: 1px solid #E4E6EA; color: #424551; }
+.btn-ghost:hover { background: #F6F7F9; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.label { font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; color: #5C5F62; }
+.num { font-variant-numeric: tabular-nums; }

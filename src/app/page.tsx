@@ -1,103 +1,117 @@
-import Image from "next/image";
+"use client";
+import Link from "next/link";
+import { AlertTriangle, ArrowRight, Users } from "lucide-react";
+import { useStore } from "@/lib/store";
+import { changeZone, exposure, nextLcd, tripTotals, ZONE_META } from "@/lib/engine/policy";
+import { fmtRelative, fmtShort } from "@/lib/engine/time";
+import { inr, PageTitle, ZoneBadge } from "@/components/ui";
+import type { Zone } from "@/lib/types";
 
-export default function Home() {
+const ORDER: Zone[] = ["red", "amber", "green", "done"];
+
+export default function Board() {
+  const { trips, now } = useStore();
+  const rows = trips
+    .map((t) => ({ t, zone: changeZone(t, now), lcd: nextLcd(t, now), exp: exposure(t, now), tot: tripTotals(t) }))
+    .sort((a, b) => ORDER.indexOf(a.zone) - ORDER.indexOf(b.zone) || a.t.start.localeCompare(b.t.start));
+
   return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
-
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
-        </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+    <div>
+      <PageTitle
+        title="Trip board"
+        sub="Every booking sorted by the Change Clock. Green trips can still be changed free, amber trips carry penalties, red trips travel within 72 hours."
+        right={
+          <Link href="/new" className="btn btn-primary">
+            New trip
+          </Link>
+        }
+      />
+      <div className="grid grid-cols-3 gap-3 mb-5">
+        {(["green", "amber", "red"] as Zone[]).map((z) => (
+          <div key={z} className="card p-4 flex items-start gap-3">
+            <ZoneBadge zone={z} large />
+            <div className="text-sm">
+              <div className="font-bold num">{rows.filter((r) => r.zone === z).length} trips</div>
+              <div className="text-mute text-xs">{ZONE_META[z].playbook}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="card overflow-hidden">
+        <table className="w-full text-sm">
+          <thead className="bg-soft text-left">
+            <tr className="text-xs text-mute">
+              <th className="px-4 py-2.5 font-semibold">Booking</th>
+              <th className="px-4 py-2.5 font-semibold">Travellers</th>
+              <th className="px-4 py-2.5 font-semibold">Dates</th>
+              <th className="px-4 py-2.5 font-semibold">Change Clock</th>
+              <th className="px-4 py-2.5 font-semibold">Next free-cancel deadline</th>
+              <th className="px-4 py-2.5 font-semibold text-right">Penalty if cancelled now</th>
+              <th className="px-4 py-2.5 font-semibold text-right">Trip value</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(({ t, zone, lcd, exp, tot }) => {
+              const pending = t.messages.at(-1)?.from === "traveller" || t.messages.at(-1)?.from === "system";
+              return (
+                <tr key={t.id} className="border-t border-line hover:bg-soft/60">
+                  <td className="px-4 py-3">
+                    <Link href={`/trip/${t.id}`} className="font-bold text-ink hover:text-tbo">
+                      {t.leadName}
+                    </Link>
+                    <div className="text-xs text-mute num">
+                      {t.id} · {t.destination}
+                    </div>
+                  </td>
+                  <td className="px-4 py-3 text-xs">
+                    <span className="inline-flex items-center gap-1">
+                      <Users size={13} /> {t.travellers.filter((x) => x.type === "adult").length}A
+                      {t.travellers.some((x) => x.type === "child") && ` + ${t.travellers.filter((x) => x.type === "child").length}C`}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3 text-xs num">
+                    {fmtShort(t.start)} – {fmtShort(t.end)}
+                    <div className="text-mute">{fmtRelative(now, t.start)}</div>
+                  </td>
+                  <td className="px-4 py-3">
+                    <ZoneBadge zone={zone} />
+                    {pending && (
+                      <div className="text-[11px] text-tbo font-semibold mt-1 flex items-center gap-1">
+                        <AlertTriangle size={12} /> New message
+                      </div>
+                    )}
+                  </td>
+                  <td className="px-4 py-3 text-xs">
+                    {lcd ? (
+                      <>
+                        <div className="font-semibold">{lcd.item.kind === "hotel" ? "Hotel" : lcd.item.kind === "flight" ? "Flight" : lcd.item.title.split(":")[0].slice(0, 24)}</div>
+                        <div className="text-mute num">
+                          {fmtShort(lcd.lcd)} · {fmtRelative(now, lcd.lcd)}
+                        </div>
+                      </>
+                    ) : (
+                      <span className="text-mute">All passed</span>
+                    )}
+                  </td>
+                  <td className="px-4 py-3 text-right num font-semibold" style={{ color: exp > 0 ? "#D64545" : "#1E8E5A" }}>
+                    {exp > 0 ? inr(exp) : "Free"}
+                  </td>
+                  <td className="px-4 py-3 text-right num">
+                    {inr(tot.sell)}
+                    <div className="text-[11px] text-mute">margin {inr(tot.margin)}</div>
+                  </td>
+                  <td className="px-4 py-3">
+                    <Link href={`/trip/${t.id}`} className="text-tbo">
+                      <ArrowRight size={16} />
+                    </Link>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
