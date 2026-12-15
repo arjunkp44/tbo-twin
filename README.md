@@ -2,6 +2,16 @@
 
 VoyageHack 4.0 prototype for TBO's *Virtual Travel Agent / Travel Agent Copilot* problem statement.
 
+**Live demo:** https://tbo-twin.vercel.app (no sign-in, no API key needed; *Reset demo* at the top right restores the start)
+**Team:** Arjun and Muskan Bansal · VoyageHack 4.0, Round 2 (Prototype Submission)
+
+| Round 2 deliverable | Where |
+| --- | --- |
+| Working prototype | https://tbo-twin.vercel.app |
+| Code and run guide | this repository (see *Run it* and *Architecture* below) |
+| 10-slide deck | submitted with this repository (`TBO_TWIN_Round2_Deck.pdf`) |
+| Explainer video | link to be added after recording |
+
 TBO TWIN plans a trip from a traveller's message, books it from (simulated) TBO inventory, and then stays on the trip.
 Its core is the **Change Desk**: when plans change after booking, TWIN reads the request, checks every linked booking
 against its cancellation policy, and lays out priced options for the agent to approve.
@@ -18,6 +28,8 @@ against its cancellation policy, and lays out priced options for the agent to ap
 When a night becomes unusable, it is resold to other TBO agents instead of being charged as a no-show.
 
 ## Run it
+
+Needs Node.js 20 or later.
 
 ```bash
 npm install
