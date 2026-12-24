@@ -143,6 +143,7 @@ function TripTab({ trip, goChat }: { trip: Trip; goChat: () => void }) {
     }
     return [...map.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([d, list]) => ({ d, list: list.sort((a, b) => toMs(a.at) - toMs(b.at)) }));
   }, [items]);
+  const [voucher, setVoucher] = useState<BookingItem | null>(null);
   const intl = trip.destination !== "Goa" && !["Jaipur", "Manali"].includes(trip.destination);
 
   return (
@@ -150,7 +151,7 @@ function TripTab({ trip, goChat }: { trip: Trip; goChat: () => void }) {
       <div className="grid grid-cols-3 gap-2">
         <QuickTile icon={MessageCircle} label="Ask for a change" onClick={goChat} />
         <QuickTile icon={Phone} label={`Call ${AGENT.split(" ")[0]}`} href="#" />
-        <QuickTile icon={FileCheck2} label="Vouchers" href="#vouchers" />
+        <QuickTile icon={FileCheck2} label="Vouchers" onClick={() => document.getElementById("vouchers")?.scrollIntoView({ behavior: "smooth", block: "start" })} />
       </div>
 
       {flight && (
@@ -216,16 +217,58 @@ function TripTab({ trip, goChat }: { trip: Trip; goChat: () => void }) {
         <div className="label mb-1">Vouchers and confirmations</div>
         <div className="divide-y divide-line">
           {items.filter((i) => i.kind !== "dining").map((i) => (
-            <div key={i.id} className="py-2 flex items-center gap-3 text-[13px]">
+            <button key={i.id} data-testid={`voucher-${i.id}`} onClick={() => setVoucher(i)} className="w-full text-left py-2 flex items-center gap-3 text-[13px] hover:bg-soft rounded">
               <KindIcon kind={i.kind} />
               <div className="flex-1 min-w-0">
                 <div className="font-semibold truncate">{i.title}</div>
                 <div className="text-[11px] text-mute num">Conf {i.confirmation}{i.status === "amended" ? " · updated" : ""}</div>
               </div>
               <ChevronRight size={16} className="text-mute" />
-            </div>
+            </button>
           ))}
         </div>
+      </div>
+      {voucher && <VoucherSheet item={voucher} trip={trip} onClose={() => setVoucher(null)} />}
+    </div>
+  );
+}
+
+function VoucherSheet({ item, trip, onClose }: { item: BookingItem; trip: Trip; onClose: () => void }) {
+  const now = useStore((s) => s.now);
+  const lcd = lastCancellationDate(item);
+  const penalty = round100(sellPenalty(item, now));
+  const rows: [string, string][] = [
+    ["Booking", item.title],
+    ["Supplier", item.supplier],
+    ["Confirmation no.", item.confirmation],
+    ["TBO booking ref", trip.id],
+    [item.kind === "hotel" ? "Check-in" : item.kind === "flight" ? "Departs" : "Starts", fmtDateTime(item.start)],
+    [item.kind === "hotel" ? "Check-out" : item.kind === "flight" ? "Arrives" : "Ends", fmtDateTime(item.end)],
+    ["Guests", `${item.pax}${item.nights ? ` · ${item.nights} night${item.nights === 1 ? "" : "s"}` : ""}`],
+    ["Status", item.status === "amended" ? "Updated after your change" : item.status === "on_hold" ? "Waiting for supplier" : "Confirmed"],
+    ["Cancellation", item.policy.refundable ? (lcd && lcd > now ? `Free until ${fmtDateTime(lcd)}` : `Cancelling now costs ${inr(penalty)}`) : "Non-refundable"],
+  ];
+  return (
+    <div className="fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center" onClick={onClose}>
+      <div data-testid="voucher-sheet" className="bg-white w-full sm:w-[400px] rounded-t-2xl sm:rounded-2xl p-5 max-h-[85vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2 font-extrabold"><KindIcon kind={item.kind} /> Voucher</div>
+          <button onClick={onClose} aria-label="Close" className="p-1"><X size={18} /></button>
+        </div>
+        <div className="mt-3 rounded-xl border-2 border-dashed border-line p-3 text-center">
+          <div className="text-[11px] text-mute">Show this at check-in</div>
+          <div className="text-2xl font-extrabold tracking-widest num mt-1">{item.confirmation}</div>
+        </div>
+        <dl className="mt-3 text-[13px] divide-y divide-line">
+          {rows.map(([k, v]) => (
+            <div key={k} className="py-1.5 flex gap-3">
+              <dt className="w-32 text-mute shrink-0">{k}</dt>
+              <dd className="font-semibold">{v}</dd>
+            </div>
+          ))}
+        </dl>
+        <div className="text-[11px] text-mute mt-2">{item.policy.label}</div>
+        <button onClick={() => window.print()} className="btn btn-ghost w-full justify-center mt-3"><FileCheck2 size={15} /> Save or print</button>
       </div>
     </div>
   );
@@ -455,7 +498,16 @@ function Tag({ children, tone }: { children: React.ReactNode; tone: "green" | "r
 
 // ---------------- Explore: local guide for the destination
 function ExploreTab({ trip }: { trip: Trip }) {
+  const { now, addMessage } = useStore();
   const g = CITY_GUIDE[trip.destination];
+  const asked = (name: string) => trip.messages.some((m) => m.from === "traveller" && m.text.includes(name));
+  const ask = (text: string) => addMessage(trip.id, { at: now, from: "traveller", channel: "portal", text });
+  const askBtn = (name: string, text: string, label: string) =>
+    asked(name) ? (
+      <Tag tone="blue">Sent to {AGENT.split(" ")[0]}</Tag>
+    ) : (
+      <button data-testid="ask-add" onClick={() => ask(text)} className="text-[12px] font-semibold text-white bg-tblue rounded-full px-2.5 py-1 whitespace-nowrap">{label}</button>
+    );
   const planned = new Set(activeItems(trip).map((i) => i.title));
   const [area, setArea] = useState<string | null>(null);
   if (!g) return <div className="p-6 text-sm text-mute">Guide coming soon for {trip.destination}.</div>;
@@ -477,12 +529,12 @@ function ExploreTab({ trip }: { trip: Trip }) {
         {acts.map((a) => {
           const inPlan = [...planned].some((t) => t.startsWith(a.name.slice(0, 18)));
           return (
-            <Row key={a.code} title={a.name} sub={`${a.area} · ${a.durationH} h · ${a.interests.join(", ")}`} right={inPlan ? <Tag tone="green">In your plan</Tag> : <span className="text-[12px] text-tblue font-semibold">Ask to add</span>} />
+            <Row key={a.code} title={a.name} sub={`${a.area} · ${a.durationH} h · ${a.interests.join(", ")}`} right={inPlan ? <Tag tone="green">In your plan</Tag> : askBtn(a.name, `Please add ${a.name} (${a.area}) to our trip.`, "+ Ask to add")} />
           );
         })}
       </Section>
       <Section icon={Utensils} title="Where to eat">
-        {food.map((d) => <Row key={d.code} title={d.name} sub={`${d.cuisine} · ${d.area}${d.veg ? " · veg-friendly" : ""}`} right={<span className="text-[12px] num text-mute">~{inr(round100(d.priceFor4 / 4))} pp</span>} />)}
+        {food.map((d) => <Row key={d.code} title={d.name} sub={`${d.cuisine} · ${d.area}${d.veg ? " · veg-friendly" : ""}`} right={<div className="text-right"><div className="text-[11px] num text-mute mb-1">~{inr(round100(d.priceFor4 / 4))} pp</div>{[...planned].some((t) => t.includes(d.name)) ? <Tag tone="green">In your plan</Tag> : askBtn(d.name, `Please book a table at ${d.name} (${d.area}) for us.`, "+ Ask to book")}</div>} />)}
       </Section>
       {!area && (
         <>
