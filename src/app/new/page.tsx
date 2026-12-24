@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import clsx from "clsx";
-import { CheckCircle2, Loader2, ShieldCheck, Sparkles, Wand2 } from "lucide-react";
+import { CheckCircle2, Globe, Loader2, ShieldCheck, Sparkles, Wand2 } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { AGENCY } from "@/lib/data/seed";
 import { applyMarkup, composeOptions, EMPTY_BRIEF, followUps, priceCheck, tripFromPlan, type PlanOption, type TripBrief } from "@/lib/engine/compose";
@@ -13,7 +13,9 @@ const SAMPLE = "Hi! We want to take the family to London from 20 May for 6 night
 
 export default function NewTrip() {
   const router = useRouter();
-  const { now, addTrip, recordAi, log } = useStore();
+  const { now, addTrip, recordAi, log, tripRequests, setRequestStatus } = useStore();
+  const [fromRequest, setFromRequest] = useState<string | null>(null);
+  const waiting = tripRequests.filter((r) => r.status !== "booked");
   const [text, setText] = useState(SAMPLE);
   const [lead, setLead] = useState("Kavya Nair");
   const [brief, setBrief] = useState<Partial<TripBrief> | null>(null);
@@ -56,7 +58,8 @@ export default function NewTrip() {
   function book(p: PlanOption) {
     if (!full) return;
     const trip = tripFromPlan(p, full, markup, AGENCY, now);
-    addTrip({ ...trip, messages: [{ id: "c1", at: now, from: "agent", channel: "whatsapp", text: `Booked! ${trip.destination}, ${fmtDate(trip.start)}. Vouchers are in your trip page.` }] });
+    addTrip({ ...trip, messages: [{ id: "c1", at: now, from: "agent", channel: fromRequest ? "portal" : "whatsapp", text: `Booked! ${trip.destination}, ${fmtDate(trip.start)}. Vouchers are in your trip page.` }] });
+    if (fromRequest) setRequestStatus(fromRequest, "booked", trip.id);
     log({ at: now, tripId: trip.id, actor: "Agent: Priya Sharma (approved)", action: `Booked ${p.name} itinerary through TBO`, detail: `${p.items.length} bookings, markup ${markup}%` });
     router.push(`/trip/${trip.id}`);
   }
@@ -66,6 +69,27 @@ export default function NewTrip() {
       <PageTitle title="New trip" sub="Paste what the traveller said. TWIN pulls out the brief, asks only the questions that change the plan, and builds priced options from TBO inventory." />
       <div className="grid grid-cols-12 gap-4">
         <div className="col-span-4 space-y-4">
+          {waiting.length > 0 && (
+            <div className="card p-4 border-tbo" data-testid="web-requests">
+              <div className="label mb-2 flex items-center gap-1"><Globe size={12} /> From the traveller website</div>
+              {waiting.map((r) => (
+                <div key={r.id} className="border-t border-line first:border-0 py-2 text-sm">
+                  <div className="flex items-center justify-between">
+                    <b>{r.name} · {r.destination}</b>
+                    <span className="text-[10px] text-mute">{r.id}</span>
+                  </div>
+                  <div className="text-xs text-mute line-clamp-2">{r.text}</div>
+                  <button
+                    data-testid={`use-${r.id}`}
+                    className={clsx("btn mt-1.5 text-xs py-1", fromRequest === r.id ? "btn-ghost" : "btn-primary")}
+                    onClick={() => { setText(r.text); setLead(r.name); setFromRequest(r.id); setRequestStatus(r.id, "planning"); setBrief(null); setPlans(null); }}
+                  >
+                    {fromRequest === r.id ? "Loaded below" : "Start planning"}
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
           <div className="card p-4">
             <div className="label mb-2">Traveller request</div>
             <input value={lead} onChange={(e) => setLead(e.target.value)} className="w-full border border-line rounded-lg px-3 py-2 text-sm mb-2" placeholder="Lead traveller name" />

@@ -90,7 +90,7 @@ function Header({ trip }: { trip: Trip }) {
     <div className="bg-tbo text-white px-5 pt-5 pb-4">
       <div className="flex items-center justify-between text-xs">
         <span className="flex items-center gap-1 font-semibold"><BadgeCheck size={14} /> {AGENCY.split(",")[0]} · TBO verified agent</span>
-        <span className="opacity-90">{trip.id}</span>
+        <Link href="/traveller" data-testid="my-trips" className="opacity-90 underline-offset-2 hover:underline">My trips</Link>
       </div>
       <div className="text-xl font-extrabold mt-2">Hi {trip.leadName.split(" ")[0]}, your {trip.destination} trip</div>
       <div className="text-xs opacity-95 mt-0.5 num">

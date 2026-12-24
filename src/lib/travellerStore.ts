@@ -15,6 +15,11 @@ export const SHARE_ITEMS: { key: ShareKey; label: string; detail: string }[] = [
 ];
 
 interface TravellerState {
+  signedIn: boolean;
+  name: string;
+  phone: string;
+  signIn: (name: string, phone: string) => void;
+  signOut: () => void;
   share: Record<ShareKey, boolean>;
   vibes: Vibe[];
   month: number;
@@ -34,6 +39,9 @@ interface TravellerState {
 }
 
 const START = {
+  signedIn: false,
+  name: "Rohan Mehta",
+  phone: "+91 98100 48219",
   share: { history: true, preferences: true, feedback: true, documents: false, phone: true } as Record<ShareKey, boolean>,
   vibes: [] as Vibe[],
   month: 10,
@@ -50,6 +58,8 @@ export const useTraveller = create<TravellerState>()(
   persist(
     (set) => ({
       ...START,
+      signIn: (name, phone) => set({ signedIn: true, name, phone }),
+      signOut: () => set({ signedIn: false }),
       setShare: (k, v) => set((s) => ({ share: { ...s.share, [k]: v } })),
       toggleVibe: (v) => set((s) => ({ vibes: s.vibes.includes(v) ? s.vibes.filter((x) => x !== v) : [...s.vibes, v] })),
       set: (p) => set(p),

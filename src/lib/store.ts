@@ -47,6 +47,18 @@ const EMPTY_METRICS: Metrics = {
 };
 
 /** Manual baseline per change, from the briefing: agent reads policies, calls each supplier, re-quotes. Estimate. */
+/** A new-trip request sent from the traveller website; the agent turns it into priced options on New trip. */
+export interface TripRequest {
+  id: string;
+  at: string;
+  name: string;
+  phone: string;
+  destination: string;
+  text: string;
+  status: "new" | "planning" | "booked";
+  tripId?: string;
+}
+
 export const MANUAL_MINUTES_PER_SUPPLIER_TOUCH = 12;
 
 interface State {
@@ -57,6 +69,9 @@ interface State {
   listings: FlexListing[];
   metrics: Metrics;
   proposals: Record<string, Proposal>;
+  tripRequests: TripRequest[];
+  addTripRequest: (r: Omit<TripRequest, "id" | "at" | "status">) => string;
+  setRequestStatus: (id: string, status: TripRequest["status"], tripId?: string) => void;
   propose: (p: Proposal) => void;
   clearProposal: (tripId: string) => void;
   setNow: (now: string) => void;
@@ -82,6 +97,17 @@ export const useStore = create<State>()(
       listings: [],
       metrics: EMPTY_METRICS,
       proposals: {},
+      tripRequests: [],
+      addTripRequest: (r) => {
+        const id = `REQ-${Math.floor(1000 + Math.random() * 9000)}`;
+        set((s) => ({
+          tripRequests: [{ ...r, id, at: s.now, status: "new" }, ...s.tripRequests],
+          audit: [{ id: nid(), at: s.now, tripId: id, actor: `Traveller: ${r.name}`, action: `New trip request from the traveller website: ${r.destination}` }, ...s.audit],
+        }));
+        return id;
+      },
+      setRequestStatus: (id, status, tripId) =>
+        set((s) => ({ tripRequests: s.tripRequests.map((q) => (q.id === id ? { ...q, status, tripId: tripId ?? q.tripId } : q)) })),
       propose: (p) => set((s) => ({ proposals: { ...s.proposals, [p.tripId]: p } })),
       clearProposal: (tripId) =>
         set((s) => {
@@ -149,7 +175,7 @@ export const useStore = create<State>()(
           audit: l ? [{ id: nid(), at: s.now, tripId: l.fromTripId, actor: "Flex Exchange", action: `Released night at ${l.hotel} resold to ${buyer}`, detail: `Resale ₹${l.resaleNet.toLocaleString("en-IN")}; original penalty waived minus release fee` }, ...s.audit] : s.audit,
         }));
       },
-      reset: () => set({ now: DEMO_START, trips: seedTrips(), audit: [], partnerRequests: [], listings: [], metrics: EMPTY_METRICS, proposals: {} }),
+      reset: () => set({ now: DEMO_START, trips: seedTrips(), audit: [], partnerRequests: [], listings: [], metrics: EMPTY_METRICS, proposals: {}, tripRequests: [] }),
     }),
     { name: "tbo-twin-demo-v1" },
   ),
