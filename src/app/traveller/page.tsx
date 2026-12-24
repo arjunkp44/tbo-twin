@@ -118,7 +118,7 @@ function SignIn() {
         )}
         <div className="rounded-xl bg-soft p-3 text-xs text-mute flex gap-2">
           <ShieldCheck size={16} className="text-green shrink-0" />
-          <span>Your agent is verified by TBO. Payments go only to the agency account shown on your invoice, and you choose what your agent can see.</span>
+          <span>Your agent is verified by TBO. Payments go to TBO&apos;s collection account, never a personal one, and you choose what your agent can see.</span>
         </div>
       </div>
     </div>
