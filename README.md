@@ -10,8 +10,8 @@ VoyageHack 4.0 prototype for TBO's *Virtual Travel Agent / Travel Agent Copilot*
 | Agent website | https://tbo-twin.vercel.app |
 | Traveller app | https://tbo-twin.vercel.app/traveller |
 | Code and run guide | this repository (see *Run it* and *Architecture* below) |
-| 10-slide deck | submitted with this repository (`TBO_TWIN_Round2_Final_Deck.pdf`) |
-| Explainer video | PASTE_VIDEO_LINK_HERE |
+| 10-slide deck | [Google Drive](https://docs.google.com/presentation/d/1ES5Xek56QgQzJFKlaCBQTmc6UWJwciY7/edit?usp=sharing) · [PDF](TBO_TWIN_Round2_Final_Deck.pdf) · [PPTX](docs/TBO_TWIN_Round2_Deck.pptx) in this repository |
+| Explainer video | [Google Drive](https://drive.google.com/file/d/1uc_LSG7b7vgyIDAcJvLr_LfOi-_SHKVr/view?usp=sharing) |
 
 TBO TWIN plans a trip from a traveller's message, books it from (simulated) TBO inventory, and then stays on the trip.
 Its core is the **Change Desk**: when plans change after booking, TWIN reads the request, checks every linked booking
