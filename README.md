@@ -57,7 +57,7 @@ No API key is needed. To switch on live AI, copy `.env.example` to `.env.local` 
 8. **Traveller website** (`/traveller`). It starts with sign-in (mobile number plus a one-time code; in the demo any
    4 digits work), then *My trips* and **Plan a new trip**: destination, dates, who is going, budget and tastes. The
    request lands on the agent's *New trip* screen under "From the traveller website"; *Start planning* loads it,
-   and once the agent books, the trip appears in the traveller's *My trips*. Inside a trip,
+   and once the agent books, the trip appears in the traveller's *My trips*. Home also shows the verified agent profile (history, rating, complaints, switch agent), and sign-in offers a guided call for travellers new to apps. Inside a trip,
    - *My trip*: day-by-day timeline, live flight status and alerts, visa steps, vouchers.
    - *Chat*: one history across calls, WhatsApp and the app, with switches for what the agent may see. Requests typed
      here reach the agent's Change Desk; options sent back can be approved here. Open the agent and traveller pages in

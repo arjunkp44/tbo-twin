@@ -478,6 +478,16 @@ function MoneyTab({ trip }: { trip: Trip }) {
         </div>
       </div>
 
+      <div className="card p-4" data-testid="bank-offers">
+        <div className="flex items-center gap-2 font-bold text-sm"><Sparkles size={16} className="text-tbo" /> Premium and bank offers</div>
+        <ul className="mt-2 space-y-1.5 text-[13px]">
+          <li>Partner bank card: extra 5% off hotels, up to ₹5,000 a trip</li>
+          <li>No-cost EMI over 3 or 6 months on trips above ₹1 lakh</li>
+          <li>Premium cardholders: free date change on partner hotels and airport lounge access</li>
+        </ul>
+        <div className="text-[11px] text-mute mt-2">Pilot offers that need bank tie-ups; shown before you pay, never added later.</div>
+      </div>
+
       <div className="card p-4 bg-green-soft border-green-soft">
         <div className="flex items-center gap-2 font-bold text-sm text-green"><ShieldCheck size={17} /> Your money is safe</div>
         <ul className="mt-2 space-y-1.5 text-[13px]">
@@ -577,6 +587,7 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 function ForYouTab({ trip }: { trip: Trip }) {
   const t = useTraveller();
   const now = useStore((s) => s.now);
+  const addMessage = useStore((s) => s.addMessage);
   const items = activeItems(trip);
   const rateables = items.filter((i) => i.kind === "hotel" || (i.kind === "activity" && i.sell > 0)).slice(0, 5);
   const museumLove = rateables.filter((i) => /museum|observatory/i.test(i.title)).map((i) => t.ratings[i.id] ?? 0);
@@ -673,7 +684,7 @@ function ForYouTab({ trip }: { trip: Trip }) {
         <div className="text-[12px] text-mute mb-1">Join other travellers on a group departure, run by TBO agents.</div>
         <div className="divide-y divide-line">
           {TRAVEL_GROUPS.map((g) => (
-            <Row key={g.name} title={g.name} sub={`${g.when} · ${g.seats} of ${g.of} seats left · from ${inr(g.price)} pp`} right={<button className="text-[12px] font-semibold text-tblue">Ask to join</button>} />
+            <Row key={g.name} title={g.name} sub={`${g.when} · ${g.seats} of ${g.of} seats left · from ${inr(g.price)} pp`} right={trip.messages.some((m) => m.text.includes(g.name)) ? <Tag tone="blue">Sent to {AGENT.split(" ")[0]}</Tag> : <button data-testid="ask-join" onClick={() => addMessage(trip.id, { at: now, from: "traveller", channel: "portal", text: `We would like to join the group departure: ${g.name}.` })} className="text-[12px] font-semibold text-white bg-tblue rounded-full px-2.5 py-1">Ask to join</button>} />
           ))}
         </div>
       </div>
@@ -682,6 +693,18 @@ function ForYouTab({ trip }: { trip: Trip }) {
         <div className="label text-tbo">TWIN points</div>
         <div className="text-2xl font-extrabold num mt-1">{(base + early).toLocaleString("en-IN")}</div>
         <div className="text-[12px]">1 point per ₹1,000 spent{early ? ` + ${early.toLocaleString("en-IN")} early-booking bonus (booked ${bookedDaysAhead} days ahead)` : ""}. Use them on your next trip with any TBO agent.</div>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          {[500, 1000].map((v) => {
+            const unlocked = base + early >= v;
+            return (
+              <div key={v} data-testid="reward-voucher" className={clsx("rounded-lg border-2 border-dashed p-2 text-center", unlocked ? "border-tbo bg-white" : "border-line opacity-60")}>
+                <div className="text-lg font-extrabold num">{inr(v)}</div>
+                <div className="text-[11px]">{unlocked ? "Voucher unlocked" : `${(v - base - early).toLocaleString("en-IN")} points to go`}</div>
+              </div>
+            );
+          })}
+        </div>
+        <div className="text-[11px] text-mute mt-1.5">500 points = ₹500 off a future trip. Book 90+ days ahead for 20% extra points.</div>
       </div>
     </div>
   );

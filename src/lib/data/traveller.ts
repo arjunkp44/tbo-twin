@@ -81,3 +81,14 @@ export const TRAVEL_GROUPS = [
   { name: "Char Dham yatra (helicopter)", from: "Delhi", when: "May 2027", seats: 9, of: 30, price: 165000, vibe: "pilgrimage" as Vibe },
   { name: "Goa New Year music weekend", from: "Delhi", when: "Dec 2027", seats: 11, of: 40, price: 34000, vibe: "events" as Vibe },
 ];
+
+/** Verified TBO agents a traveller can pick from (illustrative profiles for the prototype). */
+export interface AgentProfile {
+  name: string; agency: string; city: string; tboId: string; since: number; trips: number; rating: number; reviews: number;
+  reply: string; complaints: string; languages: string[]; speciality: string;
+}
+export const AGENTS: AgentProfile[] = [
+  { name: "Priya Sharma", agency: "Sharma Travels", city: "New Delhi", tboId: "TBO-AG-DEL-20431", since: 2016, trips: 1240, rating: 4.8, reviews: 312, reply: "about 20 min", complaints: "2 raised, both resolved", languages: ["Hindi", "English", "Punjabi"], speciality: "Family trips, Europe" },
+  { name: "Arif Khan", agency: "Skyline Holidays", city: "Gurugram", tboId: "TBO-AG-GGN-11872", since: 2019, trips: 640, rating: 4.6, reviews: 158, reply: "about 35 min", complaints: "1 raised, resolved", languages: ["Hindi", "English", "Urdu"], speciality: "Pilgrimage, Middle East" },
+  { name: "Neha Iyer", agency: "Coastline Trips", city: "Noida", tboId: "TBO-AG-NOI-30915", since: 2021, trips: 410, rating: 4.7, reviews: 97, reply: "about 25 min", complaints: "None", languages: ["English", "Hindi", "Tamil"], speciality: "Beaches, concerts and events" },
+];

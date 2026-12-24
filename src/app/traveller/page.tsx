@@ -3,11 +3,11 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import clsx from "clsx";
-import { ArrowLeft, BadgeCheck, CalendarDays, CheckCircle2, ChevronRight, Clock, Lock, LogOut, MapPin, Plus, Send, ShieldCheck, Sparkles, Users, Wallet } from "lucide-react";
+import { ArrowLeft, BadgeCheck, CalendarDays, CheckCircle2, ChevronRight, Clock, Flag, Headphones, Lock, LogOut, MapPin, MessageCircle, Phone, Plus, Send, ShieldCheck, Sparkles, Star, Users, Wallet, X } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { useTraveller } from "@/lib/travellerStore";
 import { AGENCY, AGENT } from "@/lib/data/seed";
-import { DESTINATIONS, VIBES, type Vibe } from "@/lib/data/traveller";
+import { AGENTS, DESTINATIONS, VIBES, type AgentProfile, type Vibe } from "@/lib/data/traveller";
 import { fmtDate, fmtShort } from "@/lib/engine/time";
 import { inr } from "@/components/ui";
 
@@ -58,6 +58,7 @@ function Brand() {
 
 function SignIn() {
   const t = useTraveller();
+  const { log, now } = useStore();
   const [name, setName] = useState(t.name);
   const [phone, setPhone] = useState(t.phone);
   const [step, setStep] = useState<"phone" | "otp">("phone");
@@ -103,6 +104,18 @@ function SignIn() {
             <button className="text-xs text-tblue" onClick={() => setStep("phone")}>Change number</button>
           </>
         )}
+        {t.helpRequested ? (
+          <div data-testid="help-confirm" className="rounded-xl bg-green-soft p-3 text-xs text-ink flex gap-2">
+            <Headphones size={16} className="text-green shrink-0" />
+            <span><b>A TBO travel helper will call {phone} within 30 minutes.</b> They will set up the app with you on the phone, or take your trip request by voice and WhatsApp instead.</span>
+          </div>
+        ) : (
+          <button data-testid="request-help" onClick={() => { t.requestHelp(); log({ at: now, tripId: "HELP", actor: `Traveller: ${name}`, action: "Asked for a guided call to set up the app" }); }} className="w-full rounded-xl border border-line p-3 text-left flex gap-2.5 items-center">
+            <Headphones size={18} className="text-tbo shrink-0" />
+            <span className="flex-1 text-xs"><b className="block text-sm">Not comfortable with apps?</b>Request a call. We will set it up with you, step by step.</span>
+            <ChevronRight size={16} className="text-mute" />
+          </button>
+        )}
         <div className="rounded-xl bg-soft p-3 text-xs text-mute flex gap-2">
           <ShieldCheck size={16} className="text-green shrink-0" />
           <span>Your agent is verified by TBO. Payments go only to the agency account shown on your invoice, and you choose what your agent can see.</span>
@@ -113,7 +126,9 @@ function SignIn() {
 }
 
 function Home({ onPlan }: { onPlan: () => void }) {
-  const { name, phone, signOut } = useTraveller();
+  const { name, phone, signOut, agent: agentName } = useTraveller();
+  const [showAgent, setShowAgent] = useState(false);
+  const agent = AGENTS.find((a) => a.name === agentName) ?? AGENTS[0];
   const { trips, tripRequests, now } = useStore();
   const mine = tripRequests.filter((r) => r.phone === phone);
   const bookedIds = mine.map((r) => r.tripId).filter(Boolean) as string[];
@@ -127,9 +142,17 @@ function Home({ onPlan }: { onPlan: () => void }) {
           <button data-testid="signout" onClick={signOut} className="text-xs flex items-center gap-1 opacity-90"><LogOut size={13} /> Sign out</button>
         </div>
         <div className="text-xl font-extrabold mt-3">Hi {name.split(" ")[0]}</div>
-        <div className="text-xs opacity-95">Your agent: {AGENT}, {AGENCY.split(",")[0]}</div>
+        <div className="text-xs opacity-95">Your agent: {agent.name}, {agent.agency}</div>
       </div>
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
+        <button data-testid="agent-card" onClick={() => setShowAgent(true)} className="w-full card p-3 flex items-center gap-3 text-left">
+          <span className="w-10 h-10 rounded-full bg-tblue-soft text-tblue font-extrabold flex items-center justify-center shrink-0">{agent.name.split(" ").map((w) => w[0]).join("")}</span>
+          <span className="flex-1">
+            <span className="block font-bold text-sm">{agent.name} <BadgeCheck size={14} className="inline text-green" /></span>
+            <span className="block text-xs text-mute">{agent.agency} · <Star size={11} className="inline text-amber" /> {agent.rating} · {agent.trips.toLocaleString("en-IN")} trips · replies in {agent.reply}</span>
+          </span>
+          <span className="text-[11px] text-tblue font-semibold">Profile</span>
+        </button>
         <button data-testid="plan-new" onClick={onPlan} className="w-full rounded-2xl bg-tbo-soft border border-tbo/30 p-4 text-left flex items-center gap-3">
           <span className="w-10 h-10 rounded-full bg-tbo text-white flex items-center justify-center shrink-0"><Plus size={20} /></span>
           <span className="flex-1">
@@ -174,6 +197,7 @@ function Home({ onPlan }: { onPlan: () => void }) {
           })}
         </div>
 
+        {showAgent && <AgentSheet current={agent} onClose={() => setShowAgent(false)} />}
         <div className="rounded-xl bg-soft p-3 text-xs text-mute">
           <div className="font-bold text-ink mb-1">How it works</div>
           <ol className="list-decimal pl-4 space-y-0.5">
@@ -181,6 +205,7 @@ function Home({ onPlan }: { onPlan: () => void }) {
             <li>Your agent prices options from TBO and you pick one.</li>
             <li>Every booking, charge and refund deadline appears in your trip.</li>
             <li>Plans change? Ask in Chat and approve the new option.</li>
+            <li>Chat is with your real agent, not a bot. TWIN only helps the agent work faster.</li>
           </ol>
         </div>
       </div>
@@ -192,7 +217,7 @@ const PLACES = ["London", ...DESTINATIONS.filter((d) => d.name !== "London").map
 const PACES = ["Relaxed", "Balanced", "Packed"] as const;
 
 function PlanTrip({ onBack, onSent }: { onBack: () => void; onSent: (id: string) => void }) {
-  const { name, phone } = useTraveller();
+  const { name, phone, agent: AGENT } = useTraveller();
   const addTripRequest = useStore((s) => s.addTripRequest);
   const [destination, setDestination] = useState("London");
   const [from, setFrom] = useState("Delhi");
@@ -298,6 +323,7 @@ function Field({ icon: Icon, label, children }: { icon: typeof MapPin; label: st
 }
 
 function Sent({ id, onDone }: { id: string; onDone: () => void }) {
+  const AGENT = useTraveller((s) => s.agent);
   const steps = [
     ["Request sent", `${AGENT} has it on the New trip screen`, true],
     ["Options priced from TBO", "Usually within 2 hours, with every cancellation rule attached", false],
@@ -323,6 +349,61 @@ function Sent({ id, onDone }: { id: string; onDone: () => void }) {
         </ol>
       </div>
       <button data-testid="sent-done" onClick={onDone} className="btn btn-primary w-full justify-center py-2.5">Back to my trips</button>
+    </div>
+  );
+}
+
+function AgentSheet({ current, onClose }: { current: AgentProfile; onClose: () => void }) {
+  const setAgent = useTraveller((s) => s.setAgent);
+  const a = current;
+  const facts: [string, string][] = [
+    ["TBO agent ID", a.tboId],
+    ["On TBO since", String(a.since)],
+    ["Trips handled", a.trips.toLocaleString("en-IN")],
+    ["Rating", `${a.rating} from ${a.reviews} verified travellers`],
+    ["Complaints", a.complaints],
+    ["Usually replies in", a.reply],
+    ["Languages", a.languages.join(", ")],
+    ["Good at", a.speciality],
+  ];
+  return (
+    <div className="fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center" onClick={onClose}>
+      <div data-testid="agent-sheet" className="bg-white w-full sm:w-[400px] rounded-t-2xl sm:rounded-2xl p-5 max-h-[88vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between">
+          <div className="font-extrabold">Your travel agent</div>
+          <button onClick={onClose} aria-label="Close" className="p-1"><X size={18} /></button>
+        </div>
+        <div className="mt-3 flex items-center gap-3">
+          <span className="w-12 h-12 rounded-full bg-tblue-soft text-tblue text-lg font-extrabold flex items-center justify-center">{a.name.split(" ").map((w) => w[0]).join("")}</span>
+          <div>
+            <div className="font-bold">{a.name}</div>
+            <div className="text-xs text-mute">{a.agency}, {a.city}</div>
+          </div>
+        </div>
+        <div className="mt-3 rounded-lg bg-green-soft text-green text-xs font-semibold p-2 flex gap-1.5 items-center"><ShieldCheck size={15} /> Verified by TBO: business KYC, GST and bank account checked</div>
+        <dl className="mt-2 text-[13px] divide-y divide-line">
+          {facts.map(([k, v]) => (
+            <div key={k} className="py-1.5 flex gap-3"><dt className="w-32 text-mute shrink-0">{k}</dt><dd className="font-semibold">{v}</dd></div>
+          ))}
+        </dl>
+        <div className="flex gap-2 mt-3">
+          <a href="#" className="btn btn-ghost flex-1 justify-center text-xs"><Phone size={14} /> Call</a>
+          <a href="#" className="btn btn-ghost flex-1 justify-center text-xs"><MessageCircle size={14} /> WhatsApp</a>
+        </div>
+        <div className="label mt-4 mb-1.5">Choose a different verified agent</div>
+        {AGENTS.filter((x) => x.name !== a.name).map((x) => (
+          <div key={x.name} className="border-t border-line py-2 flex items-center gap-2">
+            <div className="flex-1">
+              <div className="text-sm font-bold">{x.name} <BadgeCheck size={13} className="inline text-green" /></div>
+              <div className="text-[11px] text-mute">{x.agency} · <Star size={10} className="inline text-amber" /> {x.rating} · {x.speciality}</div>
+            </div>
+            <button data-testid="switch-agent" onClick={() => { setAgent(x.name); onClose(); }} className="text-xs font-semibold text-white bg-tblue rounded-full px-2.5 py-1">Switch</button>
+          </div>
+        ))}
+        <div className="text-[11px] text-mute mt-2">Your booked trips stay with the agent who booked them; new requests go to the agent you choose. Agencies that fail TBO&apos;s checks are removed from this list.</div>
+        <button className="text-[11px] text-red mt-2 flex items-center gap-1"><Flag size={12} /> Report a suspicious agent or payment request</button>
+        <div className="text-[10px] text-mute mt-2">Prototype: agent profiles and IDs are illustrative.</div>
+      </div>
     </div>
   );
 }
