@@ -54,6 +54,17 @@ No API key is needed. To switch on live AI, copy `.env.example` to `.env.local` 
 6. **Hotel partner view.** Accept the request; simulate another agent buying the released night.
 7. **Impact.** Changes handled, minutes saved, money saved, penalties avoided, automation rate, AI cost per change.
 
+8. **Traveller website** (`/traveller`, opens from *Traveller view*). What the family sees on their phone:
+   - *My trip*: day-by-day timeline, live flight status and alerts, visa steps, vouchers.
+   - *Chat*: one history across calls, WhatsApp and the app, with switches for what the agent may see. Requests typed
+     here reach the agent's Change Desk; options sent back can be approved here. Open the agent and traveller pages in
+     two tabs of the same browser and they stay in sync.
+   - *Payments*: supplier charges by product, the agency's service charge and TBO's charge shown separately; a refund
+     ladder ("cancel before X, get Y back") and refund rules for every booking; payment-safety checks.
+   - *Explore*: a local guide (spots, food, shopping) that marks what is already in the plan.
+   - *For you*: after-trip ratings, a "what places do you love" quiz (mountains, beaches, pilgrimage, concerts…), next-trip
+     ideas ranked by taste, season, distance from home, budget and availability, group departures, and points.
+
 *Reset demo* (top right) restores the starting state. Data persists in the browser between refreshes.
 
 ## Feature checklist against the problem statement

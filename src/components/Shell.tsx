@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { BarChart3, Building2, Clock, Inbox, LayoutGrid, PlusCircle, RotateCcw, Sparkles } from "lucide-react";
 import { useStore } from "@/lib/store";
+import { useTraveller } from "@/lib/travellerStore";
 import { AGENCY, AGENT } from "@/lib/data/seed";
 import { addDays, addHours, fmtDate, fmtTime } from "@/lib/engine/time";
 import clsx from "clsx";
@@ -23,7 +24,13 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const [aiMode, setAiMode] = useState<string>("…");
   useEffect(() => {
     setMounted(true);
+    const sync = (e: StorageEvent) => {
+      if (e.key === "tbo-twin-demo-v1") useStore.persist.rehydrate();
+      if (e.key === "tbo-twin-traveller-v1") useTraveller.persist.rehydrate();
+    };
+    window.addEventListener("storage", sync);
     fetch("/api/ai/status").then((r) => r.json()).then((j) => setAiMode(j.mode)).catch(() => setAiMode("rules"));
+    return () => window.removeEventListener("storage", sync);
   }, []);
 
   // The traveller page is a phone-sized view with no agent chrome.
@@ -95,7 +102,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
             <button
               className="btn btn-ghost !py-1 !px-2.5 text-xs"
               onClick={() => {
-                if (confirm("Reset the demo to its starting state?")) reset();
+                if (confirm("Reset the demo to its starting state?")) { reset(); useTraveller.getState().resetTraveller(); }
               }}
             >
               <RotateCcw size={13} /> Reset demo

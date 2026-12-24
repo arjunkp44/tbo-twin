@@ -34,3 +34,4 @@ body {
 .btn:disabled { opacity: .5; cursor: not-allowed; }
 .label { font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; color: #5C5F62; }
 .num { font-variant-numeric: tabular-nums; }
+.no-scrollbar::-webkit-scrollbar { display: none; } .no-scrollbar { scrollbar-width: none; }

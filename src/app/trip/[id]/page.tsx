@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import clsx from "clsx";
 import { useStore } from "@/lib/store";
+import { useTraveller, SHARE_ITEMS } from "@/lib/travellerStore";
 import { changeZone, exposure, tripTotals } from "@/lib/engine/policy";
 import { fmtDate, fmtShort } from "@/lib/engine/time";
 import { inr, ZoneBadge } from "@/components/ui";
@@ -13,12 +14,15 @@ import ChangeDesk from "@/components/ChangeDesk";
 export default function TripPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const { trips, now, audit } = useStore();
+  const share = useTraveller((s) => s.share);
   const trip = trips.find((t) => t.id === id);
   const [tab, setTab] = useState<"desk" | "itinerary" | "log">("desk");
   if (!trip) return <div className="text-sm">Trip not found. <Link href="/" className="text-tbo">Back to board</Link></div>;
   const zone = changeZone(trip, now);
   const tot = tripTotals(trip);
   const log = audit.filter((a) => a.tripId === trip.id);
+  const shown = SHARE_ITEMS.filter((s) => share[s.key]).map((s) => s.label.toLowerCase());
+  const hidden = SHARE_ITEMS.filter((s) => !share[s.key]).map((s) => s.label.toLowerCase());
 
   return (
     <div>
@@ -31,6 +35,12 @@ export default function TripPage({ params }: { params: Promise<{ id: string }> }
           <div className="text-sm text-mute num">
             {trip.id} · {fmtDate(trip.start)} to {fmtShort(trip.end)} · {trip.travellers.filter((t) => t.type === "adult").length} adults{trip.travellers.some((t) => t.type === "child") ? `, children ${trip.travellers.filter((t) => t.type === "child").map((t) => t.age).join(" & ")}` : ""}
           </div>
+          {trip.id === "TBOH4821937" && (
+            <div className="text-[11px] text-mute mt-1" title="Set by the traveller on their website">
+              Traveller shares: <span className="text-ink font-semibold">{shown.join(", ") || "nothing"}</span>
+              {hidden.length > 0 && <> · hidden: {hidden.join(", ")}</>}
+            </div>
+          )}
         </div>
         <div className="flex items-center gap-4 shrink-0">
           <div className="text-right text-xs">
